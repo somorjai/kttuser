@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KTT – Felhasználói felület</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#17354d;background:#edf4f5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:14px;padding:14px 22px;font-weight:650;background:#176681;color:white}
+button:hover{filter:brightness(1.08)}.secondary{background:#fff;color:#195a72;border:1px solid #aac3cc}.gold{background:#b77318}
+button:disabled{background:#9db4bd;cursor:not-allowed}
+button.active{background:#b77318}
+header{text-align:center;padding:28px 20px 12px}h1{font-size:clamp(24px,4vw,38px);margin:8px 0}h2{margin-top:0}
+header p{margin:8px;color:#36556b}.badge{display:inline-block;letter-spacing:3px;font-weight:800;color:#196680}
+main{max-width:1000px;margin:auto;padding:20px;min-height:65vh}
+.hero{min-height:280px;display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+.big{font-size:23px;min-width:240px;padding:28px}
+.expl{display:block;font-size:13px;font-weight:400;margin-top:10px;line-height:1.5;text-align:left}
+.panel{background:#ffffffeb;border:1px solid #d3e1e5;border-radius:22px;padding:22px;box-shadow:0 12px 35px #193f5010;margin-bottom:18px}
+.toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:12px 0}.toolbar>*{flex:1;min-width:150px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:11px;border:1px solid #adc3cc;border-radius:10px;background:#fff;color:#17354d}
+textarea{min-height:70px;resize:vertical}
+.note{font-size:13px;line-height:1.6;color:#456174}
+fieldset{border:1px solid #c4d6dd;border-radius:14px;margin:10px 0;padding:10px 14px}
+fieldset legend{font-weight:700;padding:0 8px;color:#195a72}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:8px 16px;border-radius:20px;font-size:14px;font-weight:600;background:#f2f8fa;color:#195a72;border:1px solid #d3e1e5}
+.chips button.sel{background:#176681;color:#fff;border-color:#176681}
+.answer{background:#f2f8fa;border:1px solid #cfe0e6;border-radius:14px;padding:14px;margin-top:12px}
+.answer h3{margin-top:0}
+.src{font-size:12px;color:#5a7686;margin-top:6px}
+.doc{padding:12px 0;border-bottom:1px solid #dce6ea}
+.doc h3{margin:0 0 5px;overflow-wrap:anywhere;font-size:16px}.doc p{margin:0;font-size:13px;color:#516d7d}
+.tag{display:inline-block;background:#e3eef2;color:#195a72;border-radius:12px;padding:2px 10px;font-size:12px;margin-right:6px}
+.empty{text-align:center;padding:24px;color:#526f7e}
+.modegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:14px 0}
+.modegrid button{padding:18px 14px;font-size:16px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#173e50;color:#fff;padding:14px 20px;border-radius:12px;z-index:10;max-width:92vw}
+[hidden]{display:none!important}
+footer{text-align:center;font-size:12px;color:#476476;padding:12px 20px 20px}
+@media(max-width:600px){main{padding:12px}.panel{padding:14px}.big{width:100%}}
+</style></head><body>
+<header><div class="badge">KTT</div><h1>Karolina Tudás Torony</h1><p>A tudás mindenkié!</p></header>
+<main>
+
+<section id="home" class="panel">
+<div class="hero">
+<button class="big" onclick="show('ask')">Kérdezek<span class="expl">Dokumentumtár szűkítése évfolyam, tantárgy és témakör szerint, majd kérdésedre azonnali válasz a helyben tárolt anyagokból – forrásmegjelöléssel.</span></button>
+<button class="big gold" onclick="show('quiz')">Válaszolok<span class="expl">Kikérdező felület: kiválasztod az anyagot és a kérdezés módját (rövid, kifejtős, szúrópróba stb.), és a rendszer ellenőrzött kérdéseket tesz fel.</span></button>
+</div>
+<p class="note" style="text-align:center">Demó mód – példaanyagokkal, feltöltött dokumentumok nélkül.</p>
+</section>
+
+<section id="ask" hidden class="panel">
+<button class="secondary" onclick="show('home')">← Kezdőlap</button>
+<h2 style="margin-top:16px">1. Dokumentumtár szűkítése</h2>
+<p class="note">Kattints az évfolyamokra – csak azok anyagai jelennek meg. Ezután kattints a tantárgyakra: több tantárgy anyagai egymás mellett halódnak. A témakörökkel tovább szűkíthetsz.</p>
+<fieldset><legend>Évfolyam</legend><div id="gradeChips"></div></fieldset>
+<fieldset><legend>Tantárgy</legend><div id="subjectChips"></div></fieldset>
+<fieldset><legend>Témakör</legend><div id="topicChips"></div></fieldset>
+<div class="toolbar"><button onclick="loadSelection()">Anyagok betöltése</button>
+<button class="secondary" onclick="resetAll()">Mindent töröl</button></div>
+<p id="askCount" class="note"></p>
+<div id="askDocs"></div>
+</section>
+
+<section id="askBars" hidden class="panel">
+<button class="secondary" onclick="backToFilters()">← Szűrők módosítása</button>
+<h2 style="margin-top:16px">2. Kérdésed <span class="note" id="loadedInfo"></span></h2>
+<label for="qFast">Gyors kérdés – instant, rövid válasz forrásmegjelöléssel:</label>
+<textarea id="qFast" placeholder="Pl.: Mi a bőr feladata?"></textarea>
+<div class="toolbar"><button onclick="askFast()">Gyors válasz</button></div>
+<div id="ansFast"></div>
+<hr style="border:0;border-top:1px solid #d3e1e5;margin:22px 0">
+<label for="qDeep">Részletes kérdés – hosszabb válasz, összefüggések, javaslatok:</label>
+<textarea id="qDeep" placeholder="Pl.: Hogyan függ össze a bőr védelme a hőszabályozással?"></textarea>
+<div class="toolbar"><button onclick="askDeep()">Részletes válasz</button></div>
+<div id="ansDeep"></div>
+</section>
+
+<section id="quiz" hidden class="panel">
+<button class="secondary" onclick="show('home')">← Kezdőlap</button>
+<h2 style="margin-top:16px">Kikérdezés – anyag kiválasztása</h2>
+<p class="note">Kattints az évfolyamra, majd egy vagy több tantárgyra – az anyagok halódnak. A betöltés után csak a kijelöltekből dolgozik az offline AI.</p>
+<fieldset><legend>Évfolyam</legend><div id="qGradeChips"></div></fieldset>
+<fieldset><legend>Tantárgy</legend><div id="qSubjectChips"></div></fieldset>
+<fieldset><legend>Témakör</legend><div id="qTopicChips"></div></fieldset>
+<div class="toolbar"><button onclick="loadQuizSelection()">Anyagok betöltése</button>
+<button class="secondary" onclick="resetQuiz()">Mindent töröl</button></div>
+<p id="quizCount" class="note"></p>
+<div id="quizDocs"></div>
+<div id="quizModes" hidden>
+<h2>Kérdezési mód</h2>
+<p class="note">A módok a helyi offline AI képességeitől függenek – egyelőre megjelennek, de még nem működnek.</p>
+<div class="modegrid">
+<button disabled>Rövid kérdés – rövid válasz</button>
+<button disabled>Kifejtős válasz</button>
+<button disabled>Szúrópróba</button>
+<button disabled>Összefüggéskereső</button>
+<button disabled>Feleletválasztós teszt</button>
+<button disabled>Definíció-kérdezés</button>
+</div>
+</div>
+</section>
+
+</main>
+<div id="toast" role="status" hidden></div>
+<footer>Demó mód – a példaanyagok csak a látványt szolgálják; a feltöltött dokumentumokkal ugyanez a felület lesz működő.</footer>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer;
+function notify(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,4000)}
+function show(id){
+  $('home').hidden=id!=='home';$('ask').hidden=id!=='ask';$('quiz').hidden=id!=='quiz';$('askBars').hidden=true;
+  window.scrollTo(0,0);
+}
+
+const GRADES=['5. évfolyam','6. évfolyam','7. évfolyam','8. évfolyam','9. évfolyam','10. évfolyam','11. évfolyam','12. évfolyam'];
+const SUBJECTS=['Történelem','Magyar irodalom','Magyar nyelv','Matematika','Olasz nyelv','Francia nyelv','Német nyelv','Biológia'];
+const TOPICS={
+'Történelem':['Őskor és ókor','Középkor','Újkor'],
+'Magyar irodalom':['Petőfi Sándor élete és költészete','Arany János balladái','A modern líra kezdetei'],
+'Magyar nyelv':['Szófajok','Mondattan – egyszerű mondat','Hangtan és helyesírás'],
+'Matematika':['Számelmélet','Geometriai alakzatok','Egyenletek, egyenlőtlenségek'],
+'Olasz nyelv':['Bevezetés – udvariassági kifejezések','Ételek, étkezés','Utazás és irányok'],
+'Francia nyelv':['Bemutatkozás','Család és lakás','Időjárás és ruházat'],
+'Német nyelv':['Sich vorstellen','Schule und Alltag','Freizeit und Hobbys'],
+'Biológia':['A bőr feladatai','A bioszféra evolúciója','Az emberi test felépítése']};
+function demoDocs(){
+  const out=[];
+  for(const g of GRADES)for(const s of SUBJECTS)for(const t of TOPICS[s])
+    out.push({name:'Demó: '+s+' – '+t+' ('+g+')',grade:g,subject:s,topic:t});
+  return out;
+}
+const DEMO_ALL=demoDocs();
+let selGrades=[],selSubjects=[],selTopics=[],loaded=false;
+function chipHtml(vals,selArr,fn){
+  return vals.map(v=>'<button class="'+(selArr.includes(v)?'sel':'')+'" data-v="'+esc(v)+'" onclick="'+fn+'(\''+esc(v).replace(/'/g,"\\'")+'\')">'+esc(v)+'</button>').join('');
+}
+function toggleIn(arr,v){const i=arr.indexOf(v);if(i===-1)arr.push(v);else arr.splice(i,1)}
+function visibleDocs(){
+  return DEMO_ALL.filter(d=>(!selGrades.length||selGrades.includes(d.grade))&&(!selSubjects.length||selSubjects.includes(d.subject))&&(!selTopics.length||selTopics.includes(d.topic)));
+}
+function renderGrades(box,fn){
+  $(box).innerHTML='<div class="chips">'+chipHtml(GRADES,selGrades,fn)+'</div>';
+}
+function docCard(d){
+  return '<article class="doc"><h3>'+esc(d.name)+'</h3><p><span class="tag">'+esc(d.grade)+'</span><span class="tag">'+esc(d.subject)+'</span>'+(d.topic?'<span class="tag">'+esc(d.topic)+'</span>':'')+'</p></article>';
+}
+
+// ---- Kérdezek szűkítő ----
+function gClick(v){toggleIn(selGrades,v);selSubjects=selSubjects.filter(s=>gradeHasSubject(s));selTopics=[];loaded=false;renderAsk()}
+function sClick(v){toggleIn(selSubjects,v);selTopics=[];loaded=false;renderAsk()}
+function tClick(v){toggleIn(selTopics,v);loaded=false;renderAsk()}
+function gradeHasSubject(s){
+  if(!selGrades.length)return true;
+  return DEMO_ALL.some(d=>d.subject===s&&selGrades.includes(d.grade));
+}
+function renderAsk(){
+  renderGrades('gradeChips','gClick');
+  const subj=SUBJECTS.filter(gradeHasSubject);
+  $('subjectChips').innerHTML='<div class="chips">'+chipHtml(subj,selSubjects,'sClick')+'</div>';
+  let topics=[];
+  for(const s of (selSubjects.length?selSubjects:subj))topics.push(...TOPICS[s]);
+  topics=[...new Set(topics)];
+  $('topicChips').innerHTML='<div class="chips">'+chipHtml(topics,selTopics,'tClick')+'</div>';
+  const vis=visibleDocs();
+  $('askCount').innerHTML=loaded
+    ?'<b>Betöltve:</b> '+vis.length+' anyag áll a keresés rendelkezésére – csak ezekből dolgozik az AI.'
+    :'Jelenleg <b>'+vis.length+'</b> anyag látszik a kijelölés alapján. A „Anyagok betöltése" gombbal rögzítheted a választást.';
+  $('askDocs').innerHTML=vis.length?vis.slice(0,30).map(docCard).join('')+(vis.length>30?'<p class="note">… és további '+(vis.length-30)+' anyag.</p>':''):'<p class="empty">Válassz évfolyamot és tantárgyat.</p>';
+  $('askBars').hidden=true;
+}
+function loadSelection(){
+  const vis=visibleDocs();
+  if(!vis.length){notify('Előbb válassz évfolyamot és tantárgyat!');return}
+  loaded=true;
+  $('askBars').hidden=false;
+  $('loadedInfo').textContent='(betöltve: '+vis.length+' anyag)';
+  $('askCount').innerHTML='<b>Betöltve:</b> '+vis.length+' anyag – a kérdések csak ezekből az anyagokból lesznek megválaszolva.';
+  $('ansFast').innerHTML='';$('ansDeep').innerHTML='';
+  window.scrollTo(0,0);
+}
+function backToFilters(){$('askBars').hidden=true;window.scrollTo(0,0)}
+function resetAll(){selGrades=[];selSubjects=[];selTopics=[];loaded=false;renderAsk();$('askBars').hidden=true}
+// ---- Kikérdezés szűkítő ----
+let qGrades=[],qSubjects=[],qTopics=[],qLoaded=false;
+function qgClick(v){toggleIn(qGrades,v);qSubjects=qSubjects.filter(s=>qGradeHasSubject(s));qTopics=[];qLoaded=false;renderQuiz()}
+function qsClick(v){toggleIn(qSubjects,v);qTopics=[];qLoaded=false;renderQuiz()}
+function qtClick(v){toggleIn(qTopics,v);qLoaded=false;renderQuiz()}
+function qGradeHasSubject(s){
+  if(!qGrades.length)return true;
+  return DEMO_ALL.some(d=>d.subject===s&&qGrades.includes(d.grade));
+}
+function renderQuiz(){
+  $('qGradeChips').innerHTML='<div class="chips">'+chipHtml(GRADES,qGrades,'qgClick')+'</div>';
+  const subj=SUBJECTS.filter(qGradeHasSubject);
+  $('qSubjectChips').innerHTML='<div class="chips">'+chipHtml(subj,qSubjects,'qsClick')+'</div>';
+  let topics=[];
+  for(const s of (qSubjects.length?qSubjects:subj))topics.push(...TOPICS[s]);
+  topics=[...new Set(topics)];
+  $('qTopicChips').innerHTML='<div class="chips">'+chipHtml(topics,qTopics,'qtClick')+'</div>';
+  const vis=DEMO_ALL.filter(d=>(!qGrades.length||qGrades.includes(d.grade))&&(!qSubjects.length||qSubjects.includes(d.subject))&&(!qTopics.length||qTopics.includes(d.topic)));
+  $('quizCount').innerHTML=qLoaded
+    ?'<b>Betöltve:</b> '+vis.length+' anyag – a kikérdezés csak ezekből generál kérdést.'
+    :'Jelenleg <b>'+vis.length+'</b> anyag látszik. A „Anyagok betöltése" gombbal rögzítheted a választást.';
+  $('quizDocs').innerHTML=vis.length?vis.slice(0,30).map(docCard).join('')+(vis.length>30?'<p class="note">… és további '+(vis.length-30)+' anyag.</p>':''):'<p class="empty">Válassz évfolyamot és tantárgyat.</p>';
+  $('quizModes').hidden=!qLoaded;
+}
+function loadQuizSelection(){
+  const vis=DEMO_ALL.filter(d=>(!qGrades.length||qGrades.includes(d.grade))&&(!qSubjects.length||qSubjects.includes(d.subject))&&(!qTopics.length||qTopics.includes(d.topic)));
+  if(!vis.length){notify('Előbb válassz évfolyamot és tantárgyat!');return}
+  qLoaded=true;renderQuiz();notify(vis.length+' anyag betöltve a kikérdezéshez.');
+}
+function resetQuiz(){qGrades=[];qSubjects=[];qTopics=[];qLoaded=false;renderQuiz()}
+renderAsk();renderQuiz();
+</script></body></html>
